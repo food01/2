@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chipotle Menu</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="selection-summary">
+            <div class="header-row">
+                <div class="header">
+                    <h1>Chipotle</h1>
+                </div>
+                <div class="calorie-display">
+                    <div class="calorie-input">
+                        <label>Maximum Calories:</label>
+                        <input type="number" id="maxCalories" value="500" min="100" max="3000">
+                    </div>
+                    <div class="calorie-status" id="calorieStatus"></div>
+                </div>
+            </div>
+            <div class="nutritional-row">
+                <div class="nutritional-breakdown" id="nutritionalDisplay">
+                    <span class="nutritional-label">Total:</span>
+                    <div class="nutrient-box">0 Calories</div>
+                    <div class="nutrient-box">0g Protein</div>
+                    <div class="nutrient-box">0g Fiber</div>
+                    <div class="nutrient-box">0g Carbs</div>
+                    <div class="nutrient-box">0g Fat</div>
+                </div>
+                <div class="input-row">
+                    <div class="search-input">
+                        <label>Search:</label>
+                        <input type="text" id="searchInput" placeholder="Search items...">
+                        <button class="search-clear" onclick="document.getElementById('searchInput').value = ''; document.getElementById('searchInput').dispatchEvent(new Event('input'));">×</button>
+                    </div>
+                    <div class="sort-selector">
+                        <label>Sort by:</label>
+                        <select id="globalSort" onchange="updateSort(this.value)">
+                            <option value="calories">Calories</option>
+                            <option value="protein">Protein</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="selected-items" id="selectedItems"></div>
+        </div>
+
+        <div class="menu-section" id="regular-menu">
+            <div class="section-header collapsed" onclick="toggleMenuSection('regular-menu')">Regular Menu</div>
+            <div id="regular-food">
+                <div class="subsection-header collapsed" onclick="toggleSection('regular-food-list', event)">Food</div>
+                <div id="regular-food-list" class="item-list"></div>
+            </div>
+            <div id="regular-drink">
+                <div class="subsection-header collapsed" onclick="toggleSection('regular-drink-list', event)">Drink</div>
+                <div id="regular-drink-list" class="item-list"></div>
+            </div>
+        </div>
+
+        <div class="menu-section" id="kids-menu">
+            <div class="section-header collapsed" onclick="toggleMenuSection('kids-menu')">Kid's Menu</div>
+            <div id="kids-food">
+                <div class="subsection-header collapsed" onclick="toggleSection('kids-food-list', event)">Food</div>
+                <div id="kids-food-list" class="item-list"></div>
+            </div>
+            <div id="kids-drink">
+                <div class="subsection-header collapsed" onclick="toggleSection('kids-drink-list', event)">Drink</div>
+                <div id="kids-drink-list" class="item-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data with nutritional info
+        const menuData = [
+            { category: 'Regular Menu', type: 'Food', name: 'Flour Tortilla (burrito)', calories: 320, protein: 8, fiber: 3, carbs: 50, fat: 9 },
+            { category: 'Regular Menu', type: 'Food', name: 'Flour Tortilla (taco)', calories: 80, protein: 2, fiber: 0.5, carbs: 13, fat: 2.5 },
+            { category: 'Regular Menu', type: 'Food', name: 'Crispy Corn Tortilla', calories: 70, protein: 1, fiber: 1, carbs: 10, fat: 3 },
+            { category: 'Regular Menu', type: 'Food', name: 'Cilantro-Lime Brown Rice', calories: 210, protein: 4, fiber: 2, carbs: 36, fat: 6 },
+            { category: 'Regular Menu', type: 'Food', name: 'Cilantro-Lime White Rice', calories: 210, protein: 4, fiber: 1, carbs: 40, fat: 4 },
+            { category: 'Regular Menu', type: 'Food', name: 'Black Beans', calories: 130, protein: 8, fiber: 7, carbs: 22, fat: 1.5 },
+            { category: 'Regular Menu', type: 'Food', name: 'Pinto Beans', calories: 130, protein: 8, fiber: 8, carbs: 21, fat: 1.5 },
+            { category: 'Regular Menu', type: 'Food', name: 'Fajita Vegetables', calories: 20, protein: 1, fiber: 1, carbs: 5, fat: 0 },
+            { category: 'Regular Menu', type: 'Food', name: 'Barbacoa', calories: 170, protein: 24, fiber: 1, carbs: 2, fat: 7 },
+            { category: 'Regular Menu', type: 'Food', name: 'Chicken', calories: 180, protein: 32, fiber: 0, carbs: 0, fat: 7 },
+            { category: 'Regular Menu', type: 'Food', name: 'Carnitas', calories: 210, protein: 23, fiber: 0, carbs: 0, fat: 12 },
+            { category: 'Regular Menu', type: 'Food', name: 'Steak', calories: 150, protein: 21, fiber: 1, carbs: 1, fat: 6 },
+            { category: 'Regular Menu', type: 'Food', name: 'Sofritas', calories: 150, protein: 8, fiber: 3, carbs: 9, fat: 10 },
+            { category: 'Regular Menu', type: 'Food', name: 'Fresh Tomato Salsa', calories: 25, protein: 0, fiber: 1, carbs: 4, fat: 0 },
+            { category: 'Regular Menu', type: 'Food', name: 'Roasted Chili-Corn Salsa', calories: 80, protein: 3, fiber: 3, carbs: 16, fat: 1.5 },
+            { category: 'Regular Menu', type: 'Food', name: 'Tomatillo-Green Chili Salsa', calories: 15, protein: 0, fiber: 0, carbs: 4, fat: 0 },
+            { category: 'Regular Menu', type: 'Food', name: 'Tomatillo-Red Chili Salsa', calories: 30, protein: 0, fiber: 1, carbs: 4, fat: 0 },
+            { category: 'Regular Menu', type: 'Food', name: 'Cheese', calories: 110, protein: 6, fiber: 0, carbs: 1, fat: 8 },
+            { category: 'Regular Menu', type: 'Food', name: 'Sour Cream', calories: 110, protein: 2, fiber: 0, carbs: 2, fat: 9 },
+            { category: 'Regular Menu', type: 'Food', name: 'Guacamole (topping/side)', calories: 230, protein: 2, fiber: 6, carbs: 8, fat: 22 },
+            { category: 'Regular Menu', type: 'Food', name: 'Guacamole (large)', calories: 460, protein: 4, fiber: 12, carbs: 16, fat: 44 },
+            { category: 'Regular Menu', type: 'Food', name: 'Queso Blanco (entreé)', calories: 120, protein: 5, fiber: 0, carbs: 4, fat: 9 },
+            { category: 'Regular Menu', type: 'Food', name: 'Queso Blanco (side)', calories: 240, protein: 10, fiber: 0, carbs: 7, fat: 18 },
+            { category: 'Regular Menu', type: 'Food', name: 'Queso Blanco (large)', calories: 480, protein: 20, fiber: 0.5, carbs: 14, fat: 37 },
+            { category: 'Regular Menu', type: 'Food', name: 'Supergreens Salad Mix', calories: 15, protein: 1, fiber: 2, carbs: 3, fat: 0 },
+            { category: 'Regular Menu', type: 'Food', name: 'Romaine Lettuce (tacos)', calories: 5, protein: 0, fiber: 1, carbs: 1, fat: 0 },
+            { category: 'Regular Menu', type: 'Food', name: 'Chips (regular)', calories: 540, protein: 7, fiber: 7, carbs: 73, fat: 25 },
+            { category: 'Regular Menu', type: 'Food', name: 'Chips (large)', calories: 810, protein: 11, fiber: 11, carbs: 110, fat: 38 },
+            { category: 'Regular Menu', type: 'Food', name: 'Chipotle-Honey Vinaigrette', calories: 220, protein: 1, fiber: 1, carbs: 18, fat: 16 },
+            { category: 'Regular Menu', type: 'Drink', name: "Barq's Root Beer (22oz)", calories: 280, protein: 0, fiber: 0, carbs: 85, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: "Barq's Root Beer (32oz)", calories: 430, protein: 0, fiber: 0, carbs: 120, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Coca-Cola Classic (22oz)', calories: 260, protein: 0, fiber: 0, carbs: 70, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Coca-Cola Classic (32oz)', calories: 380, protein: 0, fiber: 0, carbs: 105, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Coca Cola Life (22oz)', calories: 170, protein: 0, fiber: 0, carbs: 44, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Coca Cola Life (32oz)', calories: 250, protein: 0, fiber: 0, carbs: 64, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Coca-Cola Zero (22oz)', calories: 0, protein: 0, fiber: 0, carbs: 0, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Coca-Cola Zero (32oz)', calories: 0, protein: 0, fiber: 0, carbs: 0, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Diet Coke (22oz)', calories: 0, protein: 0, fiber: 0, carbs: 0, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Diet Coke (32oz)', calories: 0, protein: 0, fiber: 0, carbs: 0, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Diet Coke, Caffeine Free (22oz)', calories: 0, protein: 0, fiber: 0, carbs: 0, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Diet Coke, Caffeine Free (32oz)', calories: 0, protein: 0, fiber: 0, carbs: 0.5, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Pibb Xtra (22oz)', calories: 260, protein: 0, fiber: 0, carbs: 70, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Pibb Xtra (32oz)', calories: 380, protein: 0, fiber: 0, carbs: 105, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Sprite (22oz)', calories: 260, protein: 0, fiber: 0, carbs: 70, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Sprite (32oz)', calories: 380, protein: 0, fiber: 0, carbs: 105, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Fanta Orange (22oz)', calories: 290, protein: 0, fiber: 0, carbs: 80, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Fanta Orange (32oz)', calories: 430, protein: 0, fiber: 0, carbs: 120, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Minute Maid Lemonade (22oz)', calories: 280, protein: 0, fiber: 0, carbs: 75, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Minute Maid Lemonade (32oz)', calories: 400, protein: 0, fiber: 0, carbs: 110, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Powerade Mountain Berry Blast (22oz)', calories: 280, protein: 0, fiber: 0, carbs: 75, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Powerade Mountain Berry Blast (32oz)', calories: 400, protein: 0, fiber: 0, carbs: 110, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Mello Yello (22oz)', calories: 290, protein: 0, fiber: 0, carbs: 80, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Mello Yello (32oz)', calories: 420, protein: 0, fiber: 0, carbs: 116, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Lemonade - Blue Sky (22oz)', calories: 300, protein: 0, fiber: 0, carbs: 78, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Lemonade - Blue Sky (32oz)', calories: 440, protein: 0, fiber: 0, carbs: 113, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Mango Orange - Blue Sky (22oz)', calories: 300, protein: 0, fiber: 0, carbs: 75, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Mango Orange - Blue Sky (32oz)', calories: 430, protein: 0, fiber: 0, carbs: 109, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Maine Root Root Beer (22oz)', calories: 170, protein: 0, fiber: 0, carbs: 62, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Maine Root Root Beer (32oz)', calories: 240, protein: 0, fiber: 0, carbs: 90, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Chipotle Iced Tea (22oz)', calories: 10, protein: 0, fiber: 0, carbs: 3, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Chipotle Iced Tea (32oz)', calories: 15, protein: 0, fiber: 0, carbs: 4, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Chipotle Sweet Iced Tea (22oz)', calories: 150, protein: 0, fiber: 0, carbs: 45, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Chipotle Sweet Iced Tea (32oz)', calories: 220, protein: 0, fiber: 0, carbs: 65, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Tractor Berry Agua Fresca (22oz)', calories: 200, protein: 0, fiber: 0, carbs: 50, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Tractor Berry Agua Fresca (32oz)', calories: 290, protein: 0, fiber: 0, carbs: 72, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Tractor Watermelon Limeade (22oz)', calories: 230, protein: 0, fiber: 0, carbs: 56, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Tractor Watermelon Limeade (32oz)', calories: 330, protein: 0, fiber: 0, carbs: 82, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Tractor Lemonade (22oz)', calories: 170, protein: 0, fiber: 0, carbs: 43, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Tractor Lemonade (32oz)', calories: 250, protein: 0, fiber: 0, carbs: 62, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Tractor Mandarin Agua Fresca (22oz)', calories: 190, protein: 0, fiber: 0, carbs: 47, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Tractor Mandarin Agua Fresca (32oz)', calories: 280, protein: 0, fiber: 0, carbs: 69, fat: 0 },
+            { category: 'Regular Menu', type: 'Drink', name: 'Water', calories: 0, protein: 0, fiber: 0, carbs: 0, fat: 0 },
+            { category: "Kid's Menu", type: 'Food', name: 'Flour Tortilla (taco)', calories: 170, protein: 5, fiber: 1, carbs: 27, fat: 5 },
+            { category: "Kid's Menu", type: 'Food', name: 'Flour Tortilla (quesadilla)', calories: 80, protein: 2, fiber: 0.5, carbs: 13, fat: 2.5 },
+            { category: "Kid's Menu", type: 'Food', name: 'Crispy Corn Tortilla', calories: 130, protein: 2, fiber: 2, carbs: 19, fat: 6 },
+            { category: "Kid's Menu", type: 'Food', name: 'Cilantro-Lime Brown Rice', calories: 110, protein: 2, fiber: 1, carbs: 18, fat: 3 },
+            { category: "Kid's Menu", type: 'Food', name: 'Cilantro-Lime White Rice', calories: 100, protein: 2, fiber: 0, carbs: 20, fat: 2 },
+            { category: "Kid's Menu", type: 'Food', name: 'Black Beans', calories: 100, protein: 6, fiber: 5, carbs: 16, fat: 1 },
+            { category: "Kid's Menu", type: 'Food', name: 'Pinto Beans', calories: 100, protein: 6, fiber: 6, carbs: 15, fat: 1 },
+            { category: "Kid's Menu", type: 'Food', name: 'Fajita Vegetables', calories: 20, protein: 1, fiber: 1, carbs: 5, fat: 0 },
+            { category: "Kid's Menu", type: 'Food', name: 'Barbacoa', calories: 80, protein: 12, fiber: 1, carbs: 1, fat: 3 },
+            { category: "Kid's Menu", type: 'Food', name: 'Chicken', calories: 90, protein: 15, fiber: 0, carbs: 0, fat: 3 },
+            { category: "Kid's Menu", type: 'Food', name: 'Carnitas', calories: 110, protein: 12, fiber: 0, carbs: 0, fat: 6 },
+            { category: "Kid's Menu", type: 'Food', name: 'Sofritas', calories: 70, protein: 4, fiber: 2, carbs: 5, fat: 5 },
+            { category: "Kid's Menu", type: 'Food', name: 'Fresh Tomato Salsa', calories: 15, protein: 0, fiber: 0, carbs: 1, fat: 0 },
+            { category: "Kid's Menu", type: 'Food', name: 'Roasted Chili-Corn Salsa', calories: 40, protein: 1, fiber: 1, carbs: 9, fat: 1 },
+            { category: "Kid's Menu", type: 'Food', name: 'Tomatillo-Green Chili Salsa', calories: 15, protein: 0, fiber: 0, carbs: 4, fat: 0 },
+            { category: "Kid's Menu", type: 'Food', name: 'Tomatillo-Red Chili Salsa', calories: 30, protein: 0, fiber: 2, carbs: 4, fat: 0 },
+            { category: "Kid's Menu", type: 'Food', name: 'Cheese', calories: 110, protein: 6, fiber: 0, carbs: 1, fat: 8 },
+            { category: "Kid's Menu", type: 'Food', name: 'Sour Cream', calories: 60, protein: 1, fiber: 0, carbs: 1, fat: 5 },
+            { category: "Kid's Menu", type: 'Food', name: 'Guacamole', calories: 110, protein: 1, fiber: 3, carbs: 3, fat: 11 },
+            { category: "Kid's Menu", type: 'Food', name: 'Queso Blanco', calories: 60, protein: 2, fiber: 0, carbs: 2, fat: 4.5 },
+            { category: "Kid's Menu", type: 'Food', name: 'Romaine Lettuce', calories: 5, protein: 0, fiber: 1, carbs: 1, fat: 0 },
+            { category: "Kid's Menu", type: 'Food', name: 'Mandarins', calories: 35, protein: 1, fiber: 1, carbs: 9, fat: 0 },
+            { category: "Kid's Menu", type: 'Food', name: 'Blueberries', calories: 20, protein: 1, fiber: 0.5, carbs: 5, fat: 0 },
+            { category: "Kid's Menu", type: 'Food', name: 'Chips', calories: 140, protein: 2, fiber: 2, carbs: 18, fat: 6 },
+            { category: "Kid's Menu", type: 'Drink', name: 'Organic Milk', calories: 110, protein: 8, fiber: 0, carbs: 12, fat: 2.5 },
+            { category: "Kid's Menu", type: 'Drink', name: 'Organic Chocolate Milk', calories: 160, protein: 9, fiber: 1, carbs: 24, fat: 3 },
+            { category: "Kid's Menu", type: 'Drink', name: 'Organic Apple Juice', calories: 100, protein: 0, fiber: 0, carbs: 25, fat: 0 },
+            { category: "Kid's Menu", type: 'Drink', name: 'Water', calories: 0, protein: 0, fiber: 0, carbs: 0, fat: 0 }
+        ];
+
+        let maxCalories = 500;
+        let selectedItems = [];
+        let currentTotal = 0;
+        let searchQuery = '';
+        let openSections = new Set();
+        let globalSort = 'calories';
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            renderMenu();
+            updateDisplay();
+        });
+
+        // Toggle section visibility
+        function toggleSection(listId, event) {
+            if (searchQuery && filteredItems.length > 0) return; // Prevent manual toggle when search is active
+            const list = document.getElementById(listId);
+            const header = list.previousElementSibling;
+            if (list.classList.contains('visible')) {
+                list.classList.remove('visible');
+                header.classList.add('collapsed');
+                openSections.delete(listId);
+            } else {
+                list.classList.add('visible');
+                header.classList.remove('collapsed');
+                openSections.add(listId);
+            }
+        }
+
+        // Toggle menu section (Regular Menu or Kid's Menu)
+        function toggleMenuSection(menuId) {
+            const menu = document.getElementById(menuId);
+            const header = menu.querySelector('.section-header');
+            const subsections = menu.querySelectorAll('.item-list');
+            const subHeaders = menu.querySelectorAll('.subsection-header');
+            const isCollapsed = header.classList.contains('collapsed');
+
+            subsections.forEach(list => {
+                if (isCollapsed) {
+                    list.classList.add('visible');
+                    openSections.add(list.id);
+                } else {
+                    list.classList.remove('visible');
+                    openSections.delete(list.id);
+                }
+            });
+
+            subHeaders.forEach(subHeader => {
+                if (isCollapsed) {
+                    subHeader.classList.remove('collapsed');
+                } else {
+                    subHeader.classList.add('collapsed');
+                }
+            });
+
+            header.classList.toggle('collapsed');
+        }
+
+        // Handle max calorie input
+        document.getElementById('maxCalories').addEventListener('input', function() {
+            maxCalories = parseInt(this.value) || 500;
+            filterAndRenderMenu();
+            updateDisplay();
+        });
+
+        // Handle search input
+        document.getElementById('searchInput').addEventListener('input', function() {
+            searchQuery = this.value.toLowerCase();
+            filterAndRenderMenu();
+            updateDisplay();
+        });
+
+        // Handle sort selection
+        function updateSort(sortBy) {
+            globalSort = sortBy;
+            filterAndRenderMenu();
+        }
+
+        function getSelectedCount() {
+            const countMap = new Map();
+            selectedItems.forEach(item => {
+                const key = item.name;
+                countMap.set(key, (countMap.get(key) || 0) + 1);
+            });
+            return countMap;
+        }
+
+        function calculateTotals() {
+            return selectedItems.reduce((totals, item) => {
+                totals.calories += item.calories;
+                totals.protein += item.protein;
+                totals.fiber += item.fiber;
+                totals.carbs += item.carbs;
+                totals.fat += item.fat;
+                return totals;
+            }, { calories: 0, protein: 0, fiber: 0, carbs: 0, fat: 0 });
+        }
+
+        let filteredItems = [];
+
+        function renderMenu() {
+            const containers = {
+                'regular-food': document.getElementById('regular-food-list'),
+                'regular-drink': document.getElementById('regular-drink-list'),
+                'kids-food': document.getElementById('kids-food-list'),
+                'kids-drink': document.getElementById('kids-drink-list')
+            };
+
+            // Clear containers
+            Object.values(containers).forEach(container => container.innerHTML = '');
+
+            const countMap = getSelectedCount();
+
+            // Filter and sort items
+            filteredItems = menuData.filter(item => 
+                item.calories <= (maxCalories - currentTotal) &&
+                (searchQuery === '' || item.name.toLowerCase().includes(searchQuery))
+            );
+
+            // Auto-expand sections if search has results, otherwise respect openSections
+            const lists = ['regular-food-list', 'regular-drink-list', 'kids-food-list', 'kids-drink-list'];
+            lists.forEach(listId => {
+                const list = document.getElementById(listId);
+                const header = list.previousElementSibling;
+                const menuSection = list.closest('.menu-section');
+                const sectionHeader = menuSection.querySelector('.section-header');
+                if (searchQuery && filteredItems.length > 0) {
+                    list.classList.add('visible');
+                    header.classList.remove('collapsed');
+                    sectionHeader.classList.remove('collapsed');
+                    openSections.add(listId);
+                } else if (openSections.has(listId)) {
+                    list.classList.add('visible');
+                    header.classList.remove('collapsed');
+                    sectionHeader.classList.remove('collapsed');
+                } else {
+                    list.classList.remove('visible');
+                    header.classList.add('collapsed');
+                    sectionHeader.classList.add('collapsed');
+                }
+            });
+
+            // Group by container
+            const groups = {
+                'regular-food': [],
+                'regular-drink': [],
+                'kids-food': [],
+                'kids-drink': []
+            };
+
+            filteredItems.forEach(item => {
+                const containerId = item.category === 'Regular Menu' ? 
+                    (item.type === 'Food' ? 'regular-food' : 'regular-drink') :
+                    (item.type === 'Food' ? 'kids-food' : 'kids-drink');
+                groups[containerId].push(item);
+            });
+
+            // Sort each group, prioritizing Water for Drink sections
+            Object.keys(groups).forEach(key => {
+                if (key.includes('drink')) {
+                    // Move Water to the top
+                    const waterItem = groups[key].find(item => item.name === 'Water');
+                    if (waterItem) {
+                        groups[key] = groups[key].filter(item => item.name !== 'Water');
+                        groups[key].unshift(waterItem);
+                    }
+                } else {
+                    // Sort by global sort option
+                    if (globalSort === 'protein') {
+                        groups[key].sort((a, b) => b.protein - a.protein);
+                    } else {
+                        groups[key].sort((a, b) => a.calories - b.calories);
+                    }
+                }
+                groups[key].forEach(item => {
+                    const itemElement = createItemElement(item, countMap.get(item.name) || 0);
+                    containers[key].appendChild(itemElement);
+                });
+            });
+        }
+
+        function filterAndRenderMenu() {
+            renderMenu();
+        }
+
+        function createItemElement(item, count) {
+            const div = document.createElement('div');
+            div.className = 'item';
+            if (count > 0) div.classList.add('selected');
+            div.dataset.calories = item.calories;
+            div.onclick = (event) => {
+                // Prevent clicks on quantity controls or remove button from triggering selectItem
+                if (event.target.closest('.quantity-control') || event.target.classList.contains('remove-btn')) return;
+                selectItem(menuData.find(i => i.name === item.name));
+            };
+            div.innerHTML = `
+                <div class="item-info">
+                    <div class="item-name">${item.name}</div>
+                    <div class="item-details">
+                        <div class="nutrient-box">${item.calories} Calories</div>
+                        <div class="nutrient-box">${item.protein}g Protein</div>
+                        <div class="nutrient-box">${item.fiber}g Fiber</div>
+                        <div class="nutrient-box">${item.carbs}g Carbs</div>
+                        <div class="nutrient-box">${item.fat}g Fat</div>
+                    </div>
+                </div>
+                <div class="item-controls">
+                    <div class="quantity-control">
+                        <button onclick="updateQuantity('${item.name}', ${count - 1})">-</button>
+                        <input type="number" value="${count}" min="0" onchange="updateQuantity('${item.name}', this.value)">
+                        <button onclick="updateQuantity('${item.name}', ${count + 1})">+</button>
+                    </div>
+                    <button class="remove-btn" onclick="removeItem('${item.name}')">×</button>
+                </div>
+            `;
+            return div;
+        }
+
+        function selectItem(item) {
+            if (currentTotal + item.calories > maxCalories) {
+                alert('This item exceeds your remaining calorie allowance!');
+                return;
+            }
+
+            selectedItems.push(item);
+            currentTotal += item.calories;
+
+            filterAndRenderMenu();
+            updateDisplay();
+        }
+
+        function updateQuantity(name, newCount) {
+            const item = menuData.find(i => i.name === name);
+            const currentCount = selectedItems.filter(i => i.name === name).length;
+            const countDiff = newCount - currentCount;
+
+            if (countDiff > 0) {
+                // Add items
+                const newTotal = currentTotal + (item.calories * countDiff);
+                if (newTotal > maxCalories) {
+                    alert('Increasing the quantity exceeds your calorie allowance!');
+                    return;
+                }
+                for (let i = 0; i < countDiff; i++) {
+                    selectedItems.push(item);
+                }
+                currentTotal = newTotal;
+            } else if (countDiff < 0) {
+                // Remove items
+                let removeCount = -countDiff;
+                selectedItems = selectedItems.filter(i => {
+                    if (i.name === name && removeCount > 0) {
+                        removeCount--;
+                        currentTotal -= i.calories;
+                        return false;
+                    }
+                    return true;
+                });
+            }
+
+            filterAndRenderMenu();
+            updateDisplay();
+        }
+
+        function removeItem(name) {
+            const item = menuData.find(i => i.name === name);
+            if (!item) return; // Prevent errors if item not found
+            const index = selectedItems.findIndex(i => i.name === name);
+            if (index !== -1) {
+                currentTotal -= item.calories;
+                selectedItems.splice(index, 1);
+            }
+            if (currentTotal < 0) currentTotal = 0; // Ensure currentTotal doesn't go negative
+            filterAndRenderMenu();
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            const totals = calculateTotals();
+            const remaining = maxCalories - totals.calories;
+            const calorieStatus = document.getElementById('calorieStatus');
+            calorieStatus.innerHTML = remaining < 0 
+                ? `<span class="over-calories">-${Math.abs(remaining)} calories over</span>`
+                : `<span class="remaining-calories">${remaining} calories remaining</span>`;
+
+            const nutritionalDisplay = document.getElementById('nutritionalDisplay');
+            nutritionalDisplay.innerHTML = `
+                <span class="nutritional-label">Total:</span>
+                <div class="nutrient-box">${totals.calories} Calories</div>
+                <div class="nutrient-box">${totals.protein}g Protein</div>
+                <div class="nutrient-box">${totals.fiber}g Fiber</div>
+                <div class="nutrient-box">${totals.carbs}g Carbs</div>
+                <div class="nutrient-box">${totals.fat}g Fat</div>
+            `;
+
+            const selectedItemsDiv = document.getElementById('selectedItems');
+            const countMap = getSelectedCount();
+            let html = '';
+            countMap.forEach((count, name) => {
+                const item = menuData.find(i => i.name === name);
+                if (item) {
+                    html += `
+                        <div class="selected-item" onclick="removeItem('${name}')">
+                            <div class="selected-item-info">
+                                <span class="item-name">${name}</span>
+                                <div class="item-nutrients">
+                                    <div class="nutrient-box">${item.calories} Calories</div>
+                                    <div class="nutrient-box">${item.protein}g Protein</div>
+                                    <div class="nutrient-box">${item.fiber}g Fiber</div>
+                                    <div class="nutrient-box">${item.carbs}g Carbs</div>
+                                    <div class="nutrient-box">${item.fat}g Fat</div>
+                                </div>
+                            </div>
+                            <div class="item-controls">
+                                <div class="quantity-control">
+                                    <button onclick="updateQuantity('${name}', ${count - 1}); event.stopPropagation();">-</button>
+                                    <input type="number" value="${count}" min="0" onchange="updateQuantity('${name}', this.value); event.stopPropagation();">
+                                    <button onclick="updateQuantity('${name}', ${count + 1}); event.stopPropagation();">+</button>
+                                    <button class="remove-btn" onclick="removeItem('${name}'); event.stopPropagation();">×</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+            selectedItemsDiv.innerHTML = html;
+            selectedItemsDiv.classList.toggle('empty', selectedItems.length === 0);
+        }
+    </script>
+</body>
+</html>
